@@ -9,15 +9,19 @@ jobs:
   claim-free-packages:
     runs-on: ubuntu-latest
     steps:
-      - name: Download ASF and FreePackages Plugin
+      - name: Download ASF, FreePackages Plugin, and Cloudflared
         run: |
           mkdir -p asf/config asf/plugins
           GH="https://github.com"
+
           curl -fL "${GH}/JustArchiNET/ArchiSteamFarm/releases/latest/download/ASF-linux-x64.zip" -o asf.zip
           unzip -q asf.zip -d asf
 
           curl -fL "${GH}/Citrinate/FreePackages/releases/latest/download/FreePackages.zip" -o plugin.zip
           unzip -q plugin.zip -d asf/plugins
+
+          curl -fL "${GH}/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64" -o cloudflared
+          chmod +x cloudflared
 
       - name: Restore FreePackages Queue Cache
         uses: actions/cache@v4
@@ -40,7 +44,19 @@ jobs:
           fi
           chmod +x asf/ArchiSteamFarm
 
-      - name: Run ASF for 5 Minutes
+      - name: Start Tunnel and Run ASF for 5 Minutes
         run: |
+          ./cloudflared tunnel --url http://localhost:1242 > tunnel.log 2>&1 &
+          for i in $(seq 1 15); do
+            URL=$(grep -o 'https://[-a-z0-9]*\.trycloudflare\.com' tunnel.log | head -n 1 || true)
+            if [ -n "$URL" ]; then
+              echo "=========================================="
+              echo "ASF WEB UI URL: $URL"
+              echo "=========================================="
+              break
+            fi
+            sleep 1
+          done
+
           cd asf
           timeout -s INT 300 ./ArchiSteamFarm || true
