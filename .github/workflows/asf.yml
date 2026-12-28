@@ -24,6 +24,14 @@ jobs:
             | xargs curl -L -o plugin.zip
           unzip -q plugin.zip -d asf/plugins
 
+      - name: Restore FreePackages Queue Cache
+        uses: actions/cache@v4
+        with:
+          path: asf/config
+          key: asf-config-${{ github.run_id }}
+          restore-keys: |
+            asf-config-
+
       - name: Restore Configs and Session
         env:
           ASF_JSON: ${{ secrets.ASF_JSON }}
@@ -32,7 +40,9 @@ jobs:
         run: |
           echo "$ASF_JSON" > asf/config/ASF.json
           echo "$MAIN_JSON" > asf/config/main.json
-          echo "$MAIN_DB" | base64 -d > asf/config/main.db
+          if [ ! -f asf/config/main.db ]; then
+            echo "$MAIN_DB" | base64 -d > asf/config/main.db
+          fi
           chmod +x asf/ArchiSteamFarm
 
       - name: Run ASF for 5 Minutes
