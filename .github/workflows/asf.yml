@@ -1,13 +1,17 @@
-name: ASF FreePackages Claimer
+name: ASF FreePackages 24/7
 
 on:
   schedule:
-    - cron: '5 * * * *'
+    - cron: '0 */6 * * *'
   workflow_dispatch:
+
+permissions:
+  actions: write
 
 jobs:
   claim-free-packages:
     runs-on: ubuntu-latest
+    timeout-minutes: 355
     steps:
       - name: Download ASF, FreePackages Plugin, and Cloudflared
         run: |
@@ -44,7 +48,7 @@ jobs:
           fi
           chmod +x asf/ArchiSteamFarm
 
-      - name: Start Tunnel and Run ASF for 5 Minutes
+      - name: Start Tunnel and Run ASF for 5h 45m
         run: |
           ./cloudflared tunnel --url http://localhost:1242 > tunnel.log 2>&1 &
           for i in $(seq 1 15); do
@@ -59,4 +63,11 @@ jobs:
           done
 
           cd asf
-          timeout -s INT 300 ./ArchiSteamFarm || true
+          timeout -s INT 20700 ./ArchiSteamFarm || true
+
+      - name: Trigger Next Shift
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run "ASF FreePackages 24/7" --repo "${{ github.repository }}"
