@@ -12,16 +12,11 @@ jobs:
       - name: Download ASF and FreePackages Plugin
         run: |
           mkdir -p asf/config asf/plugins
-          curl -s https://github.com \
-            | grep "browser_download_url.*ASF-linux-x64.zip" \
-            | cut -d '"' -f 4 \
-            | xargs curl -L -o asf.zip
+          GH="https://github.com"
+          curl -fL "${GH}/JustArchiNET/ArchiSteamFarm/releases/latest/download/ASF-linux-x64.zip" -o asf.zip
           unzip -q asf.zip -d asf
 
-          curl -s https://github.com \
-            | grep "browser_download_url.*FreePackages.zip" \
-            | cut -d '"' -f 4 \
-            | xargs curl -L -o plugin.zip
+          curl -fL "${GH}/Citrinate/FreePackages/releases/latest/download/FreePackages.zip" -o plugin.zip
           unzip -q plugin.zip -d asf/plugins
 
       - name: Restore FreePackages Queue Cache
